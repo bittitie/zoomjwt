@@ -1,0 +1,81 @@
+"""
+Manage the Zoom accounts database.
+
+Run inside the container:
+  docker-compose exec zoom-jwt python manage_accounts.py add "Main account" <client_id> --generate-password
+  docker-compose exec zoom-jwt python manage_accounts.py list
+  docker-compose exec zoom-jwt python manage_accounts.py set-password "Main account" --generate-password
+  docker-compose exec zoom-jwt python manage_accounts.py delete "Main account"
+
+The client secret and (unless generated) the password are asked with hidden prompts.
+"""
+import argparse
+import getpass
+import secrets
+import sqlite3
+import sys
+
+import accounts_db
+
+
+def ask_password(generate: bool) -> str:
+    if generate:
+        pw = secrets.token_urlsafe(24)
+        print(f"\nGenerated password (shown only now, store it safely):\n{pw}\n")
+        return pw
+    pw = getpass.getpass("Password (hidden): ")
+    if not pw or pw != getpass.getpass("Repeat password: "):
+        sys.exit("Passwords empty or do not match")
+    return pw
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("add")
+    p.add_argument("name")
+    p.add_argument("client_id")
+    p.add_argument("--generate-password", action="store_true")
+
+    sub.add_parser("list")
+
+    p = sub.add_parser("delete")
+    p.add_argument("name")
+
+    p = sub.add_parser("set-password")
+    p.add_argument("name")
+    p.add_argument("--generate-password", action="store_true")
+
+    args = parser.parse_args()
+
+    if args.cmd == "add":
+        secret = getpass.getpass("Zoom Client Secret (hidden): ").strip()
+        if not secret:
+            sys.exit("Client secret must not be empty")
+        pw = ask_password(args.generate_password)
+        try:
+            accounts_db.add_account(args.name, args.client_id, secret, pw)
+        except sqlite3.IntegrityError:
+            sys.exit("Account name or password already exists")
+        print(f"Added account '{args.name}'")
+    elif args.cmd == "list":
+        rows = accounts_db.list_accounts()
+        if not rows:
+            print("(no accounts)")
+        for r in rows:
+            print(f"{r['account_name']:30} {r['client_id']}")
+    elif args.cmd == "delete":
+        print("Deleted" if accounts_db.delete_account(args.name) else "No such account")
+    elif args.cmd == "set-password":
+        pw = ask_password(args.generate_password)
+        try:
+            ok = accounts_db.set_password(args.name, pw)
+        except sqlite3.IntegrityError:
+            sys.exit("That password is already used by another account")
+        print("Password updated" if ok else "No such account")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
