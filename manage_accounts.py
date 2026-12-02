@@ -63,8 +63,16 @@ def main() -> int:
         rows = accounts_db.list_accounts()
         if not rows:
             print("(no accounts)")
-        for r in rows:
-            print(f"{r['account_name']:30} {r['client_id']}")
+        else:
+            headers = ["Account Name", "Zoom Client ID", "Zoom Client Secret", "Password (SHA-256 hash)"]
+            table = [[r["account_name"], r["client_id"], r["client_secret"], r["password_hash"]] for r in rows]
+            widths = [max(len(str(x)) for x in col) for col in zip(headers, *table)]
+            line = "  ".join("{:<%d}" % w for w in widths)
+            print(line.format(*headers))
+            print("  ".join("-" * w for w in widths))
+            for row in table:
+                print(line.format(*row))
+            print(f"\n{len(table)} account(s). Passwords are stored hashed and cannot be shown in plain text.")
     elif args.cmd == "delete":
         print("Deleted" if accounts_db.delete_account(args.name) else "No such account")
     elif args.cmd == "set-password":

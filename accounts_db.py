@@ -48,7 +48,8 @@ def add_account(name: str, client_id: str, client_secret: str, password: str) ->
 def list_accounts():
     with closing(connect()) as conn:
         return conn.execute(
-            "SELECT account_name, client_id FROM accounts ORDER BY account_name"
+            "SELECT account_name, client_id, client_secret, password_hash "
+            "FROM accounts ORDER BY account_name"
         ).fetchall()
 
 
