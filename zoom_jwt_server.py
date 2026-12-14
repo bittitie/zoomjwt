@@ -14,6 +14,7 @@ managed with manage_accounts.py.
 POST /token[?ttl_seconds=7200]   (header: X-API-Key: <key>)
   {"password": "..."}
 -> {"account_name": "...", "client_id": "...", "client_secret": "...",
+    "meeting_id": "...", "meeting_password": "...",
     "token": "<jwt>", "issued_at": 1700000000, "expires_at": 1700007200}
 """
 import base64
@@ -78,6 +79,8 @@ class TokenResponse(BaseModel):
     account_name: str
     client_id: str
     client_secret: str
+    meeting_id: str
+    meeting_password: str
     token: str
     issued_at: int
     expires_at: int
@@ -101,6 +104,8 @@ def issue_token(
         account_name=account["account_name"],
         client_id=account["client_id"],
         client_secret=account["client_secret"],
+        meeting_id=account["meeting_id"],
+        meeting_password=account["meeting_password"],
         token=token,
         issued_at=iat,
         expires_at=exp,

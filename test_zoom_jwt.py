@@ -63,6 +63,8 @@ def main() -> int:
     shown = secret if args.show_secret else secret[:2] + "*" * 8 + f" ({len(secret)} chars)"
     print(f"\nClient ID:     {data['client_id']}")
     print(f"Client Secret: {shown}")
+    print(f"Meeting ID:    {data['meeting_id']}")
+    print(f"Meeting Pass:  {data['meeting_password']}")
     print(f"\nToken:\n{token}\n")
 
     header_b64, payload_b64, _ = token.split(".")

@@ -19,13 +19,21 @@ def connect() -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute(
         """CREATE TABLE IF NOT EXISTS accounts (
-               id            INTEGER PRIMARY KEY AUTOINCREMENT,
-               account_name  TEXT NOT NULL UNIQUE,
-               client_id     TEXT NOT NULL,
-               client_secret TEXT NOT NULL,
-               password_hash TEXT NOT NULL UNIQUE
+               id               INTEGER PRIMARY KEY AUTOINCREMENT,
+               account_name     TEXT NOT NULL UNIQUE,
+               client_id        TEXT NOT NULL,
+               client_secret    TEXT NOT NULL,
+               password_hash    TEXT NOT NULL UNIQUE,
+               meeting_id       TEXT NOT NULL DEFAULT '',
+               meeting_password TEXT NOT NULL DEFAULT ''
            )"""
     )
+    # Migrate databases created before meeting fields existed
+    existing = {row["name"] for row in conn.execute("PRAGMA table_info(accounts)")}
+    for column in ("meeting_id", "meeting_password"):
+        if column not in existing:
+            conn.execute(f"ALTER TABLE accounts ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
+    conn.commit()
     return conn
 
 
@@ -36,20 +44,28 @@ def find_by_password(password: str):
         ).fetchone()
 
 
-def add_account(name: str, client_id: str, client_secret: str, password: str) -> None:
+def add_account(
+    name: str,
+    client_id: str,
+    client_secret: str,
+    password: str,
+    meeting_id: str = "",
+    meeting_password: str = "",
+) -> None:
     with closing(connect()) as conn, conn:
         conn.execute(
-            "INSERT INTO accounts (account_name, client_id, client_secret, password_hash) "
-            "VALUES (?, ?, ?, ?)",
-            (name, client_id, client_secret, hash_password(password)),
+            "INSERT INTO accounts "
+            "(account_name, client_id, client_secret, password_hash, meeting_id, meeting_password) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (name, client_id, client_secret, hash_password(password), meeting_id, meeting_password),
         )
 
 
 def list_accounts():
     with closing(connect()) as conn:
         return conn.execute(
-            "SELECT account_name, client_id, client_secret, password_hash "
-            "FROM accounts ORDER BY account_name"
+            "SELECT account_name, client_id, client_secret, password_hash, "
+            "meeting_id, meeting_password FROM accounts ORDER BY account_name"
         ).fetchall()
 
 
@@ -64,6 +80,17 @@ def set_password(name: str, password: str) -> bool:
             conn.execute(
                 "UPDATE accounts SET password_hash = ? WHERE account_name = ?",
                 (hash_password(password), name),
+            ).rowcount
+            > 0
+        )
+
+
+def set_meeting(name: str, meeting_id: str, meeting_password: str) -> bool:
+    with closing(connect()) as conn, conn:
+        return (
+            conn.execute(
+                "UPDATE accounts SET meeting_id = ?, meeting_password = ? WHERE account_name = ?",
+                (meeting_id, meeting_password, name),
             ).rowcount
             > 0
         )
