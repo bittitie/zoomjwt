@@ -18,7 +18,7 @@ import time
 import urllib.error
 import urllib.request
 
-DEFAULT_URL = "https://multitest.bittitie.fi/zoom-jwt/token"
+DEFAULT_URL = "http://multitest.bittitie.fi:8000/token"
 
 
 def b64url_decode(s: str) -> bytes:

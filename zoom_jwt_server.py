@@ -2,7 +2,7 @@
 Zoom JWT API server (multi-account)
 
 Install:  pip install fastapi uvicorn
-Run:      uvicorn zoom_jwt_server:app --host 0.0.0.0 --port 8002
+Run:      uvicorn zoom_jwt_server:app --host 0.0.0.0 --port 8000
 
 Environment:
   ZOOM_JWT_API_KEY   required; clients must send it in the X-API-Key header
