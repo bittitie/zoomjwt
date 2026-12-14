@@ -3,7 +3,7 @@ Test the Zoom JWT API. Needs the API key and an account password.
 
 Usage:
     python test_zoom_jwt.py
-    python test_zoom_jwt.py --url https://multitest.bittitie.fi/zoom-jwt/token --ttl 3600
+    python test_zoom_jwt.py --url https://multitest.bittitie.fi/token --ttl 3600
 
 The API key is read from the ZOOM_JWT_API_KEY environment variable,
 or asked with a hidden prompt. Standard library only.
@@ -18,7 +18,7 @@ import time
 import urllib.error
 import urllib.request
 
-DEFAULT_URL = "http://multitest.bittitie.fi:8000/token"
+DEFAULT_URL = "https://multitest.bittitie.fi/token"
 
 
 def b64url_decode(s: str) -> bytes:
