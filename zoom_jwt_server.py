@@ -13,7 +13,7 @@ managed with manage_accounts.py.
 
 POST /token[?ttl_seconds=7200]   (header: X-API-Key: <key>)
   {"password": "..."}
--> {"account_name": "...", "client_id": "...", "client_secret": "...",
+-> {"account_name": "...",
     "meeting_id": "...", "meeting_password": "...",
     "token": "<jwt>", "issued_at": 1700000000, "expires_at": 1700007200}
 """
@@ -77,8 +77,6 @@ class TokenRequest(BaseModel):
 
 class TokenResponse(BaseModel):
     account_name: str
-    client_id: str
-    client_secret: str
     meeting_id: str
     meeting_password: str
     token: str
@@ -98,12 +96,10 @@ def issue_token(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid password")
 
     token, iat, exp = create_zoom_jwt(account["client_id"], account["client_secret"], ttl_seconds)
-    # the response contains the client secret: make sure nothing caches it
+    # the response contains a usable token and meeting password: make sure nothing caches it
     response.headers["Cache-Control"] = "no-store"
     return TokenResponse(
         account_name=account["account_name"],
-        client_id=account["client_id"],
-        client_secret=account["client_secret"],
         meeting_id=account["meeting_id"],
         meeting_password=account["meeting_password"],
         token=token,

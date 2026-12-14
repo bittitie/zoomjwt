@@ -28,7 +28,6 @@ def b64url_decode(s: str) -> bytes:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default=DEFAULT_URL)
-    parser.add_argument("--show-secret", action="store_true", help="print the client secret in full")
     parser.add_argument("--ttl", type=int, default=None, help="token lifetime in seconds (1800-172800)")
     args = parser.parse_args()
 
@@ -59,10 +58,6 @@ def main() -> int:
     print(f"HTTP {status}")
     token = data["token"]
     print(f"\nAccount:       {data['account_name']}")
-    secret = data["client_secret"]
-    shown = secret if args.show_secret else secret[:2] + "*" * 8 + f" ({len(secret)} chars)"
-    print(f"\nClient ID:     {data['client_id']}")
-    print(f"Client Secret: {shown}")
     print(f"Meeting ID:    {data['meeting_id']}")
     print(f"Meeting Pass:  {data['meeting_password']}")
     print(f"\nToken:\n{token}\n")
